@@ -534,4 +534,37 @@ GHOSTTY_API GhosttyResult ghostty_key_event_set_unshifted_codepoint(GhosttyKeyEv
  */
 GHOSTTY_API uint32_t ghostty_key_event_get_unshifted_codepoint(GhosttyKeyEvent event);
 
+/**
+ * Set the codepoint produced by applying only Shift to this key in the active
+ * keyboard layout.
+ *
+ * A value of 0 explicitly means that no single shifted codepoint is available.
+ * Calling this function, including with 0, marks the shifted value as
+ * provided. If this function is not called, the encoder may infer a shifted
+ * value from the event text for compatibility with older callers.
+ *
+ * @param event The key event handle
+ * @param codepoint The Shift-only Unicode codepoint, or 0 if unavailable
+ * @return GHOSTTY_SUCCESS on success, or GHOSTTY_INVALID_VALUE if `event`
+ *         is NULL. On error the event is not changed.
+ *
+ * @ingroup key
+ */
+GHOSTTY_API GhosttyResult ghostty_key_event_set_shifted_codepoint(GhosttyKeyEvent event, uint32_t codepoint);
+
+/**
+ * Get the Shift-only codepoint in the active keyboard layout.
+ *
+ * Returns 0 both when no value has been set and when the explicitly set value
+ * is 0. Use the caller's own knowledge of whether it called the setter to
+ * distinguish these states.
+ *
+ * @param event The key event handle
+ * @return The shifted codepoint, or 0 if no nonzero value is set or `event`
+ *         is NULL
+ *
+ * @ingroup key
+ */
+GHOSTTY_API uint32_t ghostty_key_event_get_shifted_codepoint(GhosttyKeyEvent event);
+
 #endif /* GHOSTTY_VT_KEY_EVENT_H */

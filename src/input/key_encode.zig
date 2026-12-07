@@ -1684,6 +1684,14 @@ test "kitty: shifted layout codepoint controls" {
             .utf8 = "A",
             .mods = .{ .shift = true },
         }, .expected = "\x1b[97;2;65u" },
+        // An explicitly unavailable shifted codepoint does not fall back to text.
+        .{ .event = .{
+            .key = .key_a,
+            .unshifted_codepoint = 'a',
+            .shifted_codepoint = 0,
+            .utf8 = "A",
+            .mods = .{ .shift = true },
+        }, .expected = "\x1b[97;2;65u" },
         // The unshifted key is lowercase 'a'. With no shifted codepoint supplied,
         // the encoder uses the uppercase 'A' from the event text as the shifted key.
         .{ .event = .{

@@ -102,12 +102,14 @@ pub fn translateMods(state: gdk.ModifierType) input.Mods {
     };
 }
 
-// Get the unshifted unicode value of the keyval. This is used
-// by the Kitty keyboard protocol.
-pub fn keyvalUnicodeUnshifted(
+// Get the Unicode value for a key at a level in the active keyboard group.
+// Level 0 is unshifted and level 1 applies Shift alone. This is used by the
+// Kitty keyboard protocol and deliberately ignores the event's other modifiers.
+pub fn keyvalUnicodeAtLevel(
     widget: *gtk.Widget,
     event: *gdk.KeyEvent,
     keycode: u32,
+    level: c_int,
 ) u21 {
     const display = widget.getDisplay();
 
@@ -125,18 +127,9 @@ pub fn keyvalUnicodeUnshifted(
     defer glib.free(keys);
     defer glib.free(keyvals);
 
-    // debugging:
-    // std.log.debug("layout={}", .{layout});
-    // for (0..@intCast(n_entries)) |i| {
-    //     std.log.debug("keymap key={} codepoint={x}", .{
-    //         keys[i],
-    //         gdk.keyvalToUnicode(keyvals[i]),
-    //     });
-    // }
-
     for (0..@intCast(n_entries)) |i| {
         if (keys[i].f_group == layout and
-            keys[i].f_level == 0)
+            keys[i].f_level == level)
         {
             return std.math.cast(
                 u21,

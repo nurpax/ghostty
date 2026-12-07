@@ -149,6 +149,22 @@ pub fn get_unshifted_codepoint(event_: Event) callconv(lib.calling_conv) u32 {
     return wrapper.event.unshifted_codepoint;
 }
 
+pub fn set_shifted_codepoint(
+    event_: Event,
+    codepoint: u32,
+) callconv(lib.calling_conv) Result {
+    if (comptime !lib.feature(.input_encode)) return .unsupported;
+    const event: *key.KeyEvent = &(event_ orelse return .invalid_value).event;
+    event.shifted_codepoint = @truncate(codepoint);
+    return .success;
+}
+
+pub fn get_shifted_codepoint(event_: Event) callconv(lib.calling_conv) u32 {
+    if (comptime !lib.feature(.input_encode)) return 0;
+    const wrapper = event_ orelse return 0;
+    return wrapper.event.shifted_codepoint orelse 0;
+}
+
 test "alloc" {
     const testing = std.testing;
     var e: Event = undefined;
@@ -210,6 +226,13 @@ test "set" {
     // Test unshifted codepoint
     try testing.expectEqual(Result.success, set_unshifted_codepoint(e, 'a'));
     try testing.expectEqual(@as(u21, 'a'), e.?.event.unshifted_codepoint);
+
+    // Shifted codepoint: zero is an explicit value, distinct from unset.
+    try testing.expectEqual(@as(?u21, null), e.?.event.shifted_codepoint);
+    try testing.expectEqual(Result.success, set_shifted_codepoint(e, 0));
+    try testing.expectEqual(@as(?u21, 0), e.?.event.shifted_codepoint);
+    try testing.expectEqual(Result.success, set_shifted_codepoint(e, '('));
+    try testing.expectEqual(@as(?u21, '('), e.?.event.shifted_codepoint);
 }
 
 test "get" {
@@ -256,6 +279,9 @@ test "get" {
     try testing.expectEqualStrings("test", got_utf8.ptr[0..got_utf8.len]);
 
     try testing.expectEqual(@as(u32, 'z'), get_unshifted_codepoint(e));
+    try testing.expectEqual(@as(u32, 0), get_shifted_codepoint(e));
+    try testing.expectEqual(Result.success, set_shifted_codepoint(e, '('));
+    try testing.expectEqual(@as(u32, '('), get_shifted_codepoint(e));
 }
 
 test "complete key event" {
@@ -306,6 +332,7 @@ test "null event" {
     try testing.expectEqual(Result.invalid_value, set_composing(null, true));
     try testing.expectEqual(Result.invalid_value, set_utf8(null, .init(@as([]const u8, "a"))));
     try testing.expectEqual(Result.invalid_value, set_unshifted_codepoint(null, 'a'));
+    try testing.expectEqual(Result.invalid_value, set_shifted_codepoint(null, '('));
 
     // Getters return the zero value of their type.
     try testing.expectEqual(key.Action.release, get_action(null));
@@ -317,4 +344,5 @@ test "null event" {
     try testing.expectEqual(@as(usize, 0), utf8.len);
     try testing.expect(@intFromPtr(utf8.ptr) != 0);
     try testing.expectEqual(@as(u32, 0), get_unshifted_codepoint(null));
+    try testing.expectEqual(@as(u32, 0), get_shifted_codepoint(null));
 }

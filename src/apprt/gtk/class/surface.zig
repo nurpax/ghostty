@@ -1411,10 +1411,11 @@ pub const Surface = extern struct {
 
         // Get the keyvals for this event.
         const keyval_unicode = gdk.keyvalToUnicode(keyval);
-        const keyval_unicode_unshifted: u21 = gtk_key.keyvalUnicodeUnshifted(
+        const keyval_unicode_unshifted: u21 = gtk_key.keyvalUnicodeAtLevel(
             priv.render_surface.as(gtk.Widget),
             key_event,
             keycode,
+            0,
         );
 
         // We want to get the physical unmapped key to process physical keybinds.
@@ -1439,6 +1440,20 @@ pub const Surface = extern struct {
             action,
             Application.default().winproto(),
         );
+
+        // The shifted key in the Kitty protocol is the key at level 1 in the
+        // active group, independent of AltGr, Ctrl, and other modifiers.
+        // Preserve an explicit zero when Shift is held but this level has no
+        // usable Unicode value so the encoder does not infer it from text.
+        const shifted_codepoint: ?u21 = if (mods.shift)
+            gtk_key.keyvalUnicodeAtLevel(
+                priv.render_surface.as(gtk.Widget),
+                key_event,
+                keycode,
+                1,
+            )
+        else
+            null;
 
         // Get our consumed modifiers
         const consumed_mods: input.Mods = consumed: {
@@ -1486,6 +1501,7 @@ pub const Surface = extern struct {
             .composing = priv.im_composing,
             .utf8 = priv.im_buf[0..priv.im_len],
             .unshifted_codepoint = keyval_unicode_unshifted,
+            .shifted_codepoint = shifted_codepoint,
         }) catch |err| {
             log.err("error in key callback err={}", .{err});
             return false;
